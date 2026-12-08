@@ -23,7 +23,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tsconfig/svelte": "^5.0.8",
     "@types/node": "^26.6.5",
-    "daisyui": "^5.7.47",
+    "daisyui": "^5.8.3",
     "svelte": "^5.46.4",
     "svelte-check": "^4.4.8",
     "tailwindcss": "^4.3.3",
