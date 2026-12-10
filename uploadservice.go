@@ -48,6 +48,17 @@ const (
 	ErrUploadCancelled    = "upload_cancelled"
 )
 
+const (
+	uploadProgressEventName = "upload:progress"
+	uploadPhaseCompressing  = "compressing"
+	uploadPhaseUploading    = "uploading"
+)
+
+type UploadProgressEvent struct {
+	Phase    string `json:"phase"`
+	FileName string `json:"fileName,omitempty"`
+}
+
 // UploadAccessError's message is a code the frontend can localize. Err is the detail, for logs only.
 type UploadAccessError struct {
 	Code string
@@ -90,6 +101,13 @@ type UploadService struct {
 	token             *UploadToken
 	uploadCompleteURL string
 	gen               int
+	reportProgress    func(UploadProgressEvent)
+}
+
+func (s *UploadService) sendProgress(event UploadProgressEvent) {
+	if s.reportProgress != nil {
+		s.reportProgress(event)
+	}
 }
 
 func isLoopback(u *url.URL) bool {
@@ -204,7 +222,13 @@ func (s *UploadService) uploadSupportData(ctx context.Context, folder string, it
 	defer os.Remove(zipFile.Name())
 	defer zipFile.Close()
 
-	if err := writeSupportZip(uploadCtx, zipFile, folder, files); err != nil {
+	s.sendProgress(UploadProgressEvent{Phase: uploadPhaseCompressing})
+	if err := writeSupportZip(uploadCtx, zipFile, folder, files, func(fileName string) {
+		s.sendProgress(UploadProgressEvent{
+			Phase:    uploadPhaseCompressing,
+			FileName: fileName,
+		})
+	}); err != nil {
 		return uploadContextError(uploadCtx, err)
 	}
 	if _, err := zipFile.Seek(0, io.SeekStart); err != nil {
@@ -219,6 +243,7 @@ func (s *UploadService) uploadSupportData(ctx context.Context, folder string, it
 	if err := uploadContextError(uploadCtx, uploadCtx.Err()); err != nil {
 		return err
 	}
+	s.sendProgress(UploadProgressEvent{Phase: uploadPhaseUploading})
 	if err := uploadToS3(uploadCtx, token, endpoint, bucket, path.Join(prefix, name), zipFile); err != nil {
 		return err
 	}
@@ -357,12 +382,15 @@ func findProjectFiles(ctx context.Context, folder string, items []string) (strin
 }
 
 // writeSupportZip writes the files, given relative to folder, into a zip archive on w.
-func writeSupportZip(ctx context.Context, w io.Writer, folder string, files []string) error {
+func writeSupportZip(ctx context.Context, w io.Writer, folder string, files []string, onFileAdding func(string)) error {
 	zw := zip.NewWriter(w)
 	for _, rel := range files {
 		if err := ctx.Err(); err != nil {
 			_ = zw.Close()
 			return err
+		}
+		if onFileAdding != nil {
+			onFileAdding(filepath.ToSlash(rel))
 		}
 		if err := addZipFile(ctx, zw, filepath.Join(folder, filepath.FromSlash(rel)), rel); err != nil {
 			zw.Close()

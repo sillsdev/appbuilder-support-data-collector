@@ -80,6 +80,8 @@
   "upload_location_aria": "Место отправки",
   "uploading_support_data": "Отправка данных поддержки",
   "upload_wait": "Подождите, пока данные проекта приложения отправляются",
+  "upload_compressing": "Сжатие выбранных файлов...",
+  "upload_sending": "Отправка ZIP-архива...",
   "upload_progress": "Ход отправки",
   "upload_progress_aria": "Журнал хода отправки",
   "preparing_project": "Подготовка {name}..."

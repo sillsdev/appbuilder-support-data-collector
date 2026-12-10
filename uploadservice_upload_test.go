@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"reflect"
 	"sort"
 	"strings"
 	"sync"
@@ -119,6 +120,54 @@ func TestUploadSupportDataCancelledBeforeStart(t *testing.T) {
 	}
 }
 
+func TestUploadSupportDataCancellationDuringCompression(t *testing.T) {
+	fake := &fakeS3{}
+	server := httptest.NewServer(fake)
+	defer server.Close()
+
+	folder := writeProject(t, map[string]string{
+		"Demo.appDef":              "{}",
+		"Demo_data/books/GEN.usfm": "book content",
+	})
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	var progress []UploadProgressEvent
+	service := &UploadService{
+		token: &UploadToken{
+			AccessKeyID:     "ASIAEXAMPLE",
+			SecretAccessKey: "secret",
+			SessionToken:    "session",
+			Expiration:      time.Now().Add(time.Hour),
+			Region:          "us-east-1",
+			URL:             "s3://bucket/folder",
+		},
+		uploadCompleteURL: server.URL + "/support-data/" + testRequestID + "/upload",
+	}
+	service.reportProgress = func(event UploadProgressEvent) {
+		progress = append(progress, event)
+		if event.FileName != "" {
+			cancel()
+		}
+	}
+
+	err := service.uploadSupportData(ctx, folder, []string{"projectConfiguration", "projectContent"}, server.URL)
+	if code := errorCode(err); code != ErrUploadCancelled {
+		t.Fatalf("error code = %q, want %q (error: %v)", code, ErrUploadCancelled, err)
+	}
+	if len(fake.methods) != 0 {
+		t.Errorf("expected no S3 or completion requests, got %v", fake.methods)
+	}
+	if len(progress) < 2 || progress[0].Phase != uploadPhaseCompressing || progress[1].FileName == "" {
+		t.Errorf("expected compression and filename progress before cancellation, got %#v", progress)
+	}
+	for _, event := range progress {
+		if event.Phase == uploadPhaseUploading {
+			t.Errorf("uploading progress emitted after compression was cancelled: %#v", progress)
+		}
+	}
+}
+
 func TestUploadSupportDataCancellationStopsS3Request(t *testing.T) {
 	started := make(chan struct{})
 	release := make(chan struct{})
@@ -220,6 +269,10 @@ func TestUploadSupportDataZipsAndUploads(t *testing.T) {
 		},
 		uploadCompleteURL: server.URL + "/support-data/" + testRequestID + "/upload",
 	}
+	var progress []UploadProgressEvent
+	service.reportProgress = func(event UploadProgressEvent) {
+		progress = append(progress, event)
+	}
 	if err := service.uploadSupportData(context.Background(), relativeFolder, []string{"projectConfiguration", "projectContent"}, server.URL); err != nil {
 		t.Fatal(err)
 	}
@@ -232,6 +285,16 @@ func TestUploadSupportDataZipsAndUploads(t *testing.T) {
 	}
 	if fake.methods[1] != http.MethodPost || fake.paths[1] != "/support-data/"+testRequestID+"/upload" {
 		t.Errorf("unexpected completion request: %s %q", fake.methods[1], fake.paths[1])
+	}
+	wantProgress := []UploadProgressEvent{
+		{Phase: uploadPhaseCompressing},
+		{Phase: uploadPhaseCompressing, FileName: "Demo.appDef"},
+		{Phase: uploadPhaseCompressing, FileName: "Demo_data/books/GEN.usfm"},
+		{Phase: uploadPhaseCompressing, FileName: "Demo_data/images/nested/cover.png"},
+		{Phase: uploadPhaseUploading},
+	}
+	if !reflect.DeepEqual(progress, wantProgress) {
+		t.Errorf("progress events = %#v, want %#v", progress, wantProgress)
 	}
 	if !strings.HasPrefix(fake.paths[0], "/bucket/folder/Demo-") || !strings.HasSuffix(fake.paths[0], ".zip") {
 		t.Errorf("unexpected upload key %q", fake.paths[0])

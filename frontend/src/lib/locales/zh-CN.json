@@ -80,6 +80,8 @@
   "upload_location_aria": "上传位置",
   "uploading_support_data": "正在上传支持数据",
   "upload_wait": "应用项目数据上传期间请稍候",
+  "upload_compressing": "正在压缩所选文件...",
+  "upload_sending": "正在上传 ZIP 压缩包...",
   "upload_progress": "上传进度",
   "upload_progress_aria": "上传进度日志",
   "preparing_project": "正在准备 {name}..."

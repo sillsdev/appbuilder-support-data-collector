@@ -80,6 +80,8 @@
   "upload_location_aria": "Vị trí tải lên",
   "uploading_support_data": "Đang tải dữ liệu hỗ trợ lên",
   "upload_wait": "Vui lòng chờ trong khi dữ liệu dự án ứng dụng được tải lên",
+  "upload_compressing": "Đang nén các tệp đã chọn...",
+  "upload_sending": "Đang tải tệp ZIP lên...",
   "upload_progress": "Tiến trình tải lên",
   "upload_progress_aria": "Nhật ký tiến trình tải lên",
   "preparing_project": "Đang chuẩn bị {name}..."

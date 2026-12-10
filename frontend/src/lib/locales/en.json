@@ -80,6 +80,8 @@
   "upload_location_aria": "Upload location",
   "uploading_support_data": "Uploading Support Data",
   "upload_wait": "Please wait while your app project data is uploaded",
+  "upload_compressing": "Compressing selected files...",
+  "upload_sending": "Uploading the ZIP archive...",
   "upload_progress": "Upload Progress",
   "upload_progress_aria": "Upload progress log",
   "preparing_project": "Preparing {name}..."

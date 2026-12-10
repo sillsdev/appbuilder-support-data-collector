@@ -80,6 +80,8 @@
   "upload_location_aria": "ตำแหน่งอัปโหลด",
   "uploading_support_data": "กำลังอัปโหลดข้อมูลสนับสนุน",
   "upload_wait": "โปรดรอขณะกำลังอัปโหลดข้อมูลโครงการแอปของคุณ",
+  "upload_compressing": "กำลังบีบอัดไฟล์ที่เลือก...",
+  "upload_sending": "กำลังอัปโหลดไฟล์ ZIP...",
   "upload_progress": "ความคืบหน้าการอัปโหลด",
   "upload_progress_aria": "บันทึกความคืบหน้าการอัปโหลด",
   "preparing_project": "กำลังเตรียม {name}..."

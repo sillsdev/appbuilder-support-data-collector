@@ -80,6 +80,8 @@
   "upload_location_aria": "Destination de l'envoi",
   "uploading_support_data": "Envoi des données d'assistance",
   "upload_wait": "Veuillez patienter pendant l'envoi des données de votre projet d'application",
+  "upload_compressing": "Compression des fichiers sélectionnés...",
+  "upload_sending": "Envoi de l'archive ZIP...",
   "upload_progress": "Progression de l'envoi",
   "upload_progress_aria": "Journal de progression de l'envoi",
   "preparing_project": "Préparation de {name}..."

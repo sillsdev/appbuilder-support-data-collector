@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { onDestroy } from "svelte";
   import { UploadService } from "../../../bindings/github.com/sillsdev/appbuilder-support-data-collector";
   import { getSelectedProjectDataItems } from "../../components/projectData";
   import { upload } from "../state.svelte";
@@ -8,8 +7,6 @@
   let selectedItems = $derived(getSelectedProjectDataItems(upload.selectedProjectData, upload.project));
   let loading = $state(false);
   let error = $state("");
-  let uploadError = $state("");
-  let uploadPromise: ReturnType<typeof UploadService.UploadSupportData> | undefined;
   let granted = $derived(upload.accessGrantedFor !== "" && upload.accessGrantedFor === upload.uploadUrl.trim());
 
   export function canNext(): boolean {
@@ -19,59 +16,6 @@
   export function canBack(): boolean {
     return !loading;
   }
-
-  function cancelActiveUpload(): void {
-    const request = uploadPromise;
-    uploadPromise = undefined;
-    request?.cancel();
-  }
-
-  export function onCancel(): boolean {
-    if (!uploadPromise) {
-      return true;
-    }
-    uploadError = "upload_cancelled";
-    cancelActiveUpload();
-    return false;
-  }
-
-  onDestroy(cancelActiveUpload);
-
-  export async function onNext(): Promise<boolean> {
-    const project = upload.project;
-    if (!project) {
-      uploadError = "Project information is not available.";
-      return false;
-    }
-
-    uploadError = "";
-    const request = UploadService.UploadSupportData(
-      project.folder,
-      selectedItems.map((item) => item.id),
-    );
-    uploadPromise = request;
-    try {
-      await request;
-      return true;
-    } catch (e) {
-      if (uploadError !== "upload_cancelled") {
-        uploadError = e instanceof Error ? e.message : String(e);
-      }
-      if (uploadError === "upload_token_expired") {
-        upload.accessGrantedFor = "";
-      }
-      return false;
-    } finally {
-      if (uploadPromise === request) {
-        uploadPromise = undefined;
-      }
-    }
-  }
-
-  const uploadErrors: Record<string, () => string> = {
-    upload_token_expired: m.upload_token_expired,
-    upload_cancelled: m.upload_cancelled,
-  };
 
   const accessErrors: Record<string, () => string> = {
     invalid_url: m.access_invalid_url,
@@ -84,7 +28,6 @@
     const requested = upload.uploadUrl.trim();
     loading = true;
     error = "";
-    uploadError = "";
     upload.accessGrantedFor = "";
     try {
       await UploadService.GetUploadAccess(requested);
@@ -132,12 +75,6 @@
     {m.upload_data_back_hint()}
   </p>
 </section>
-
-{#if uploadError}
-  <p class="mt-4 text-sm text-error" role="alert">
-    {uploadErrors[uploadError]?.() ?? uploadError}
-  </p>
-{/if}
 
 <section class="mt-5 rounded-box border border-base-300 bg-base-200 p-4">
   <h3 class="text-sm font-semibold">{m.access_status()}</h3>

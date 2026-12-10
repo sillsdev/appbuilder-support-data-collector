@@ -80,6 +80,8 @@
   "upload_location_aria": "Ubicación de carga",
   "uploading_support_data": "Cargando datos de soporte",
   "upload_wait": "Espere mientras se cargan los datos de su proyecto de aplicación",
+  "upload_compressing": "Comprimiendo los archivos seleccionados...",
+  "upload_sending": "Cargando el archivo ZIP...",
   "upload_progress": "Progreso de la carga",
   "upload_progress_aria": "Registro del progreso de carga",
   "preparing_project": "Preparando {name}..."
