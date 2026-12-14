@@ -68,6 +68,7 @@
   "access_status": "État de l'accès",
   "upload_data_selected_title": "Données sélectionnées pour l'envoi",
   "upload_data_empty": "Aucune donnée de projet n'est sélectionnée. Aucun fichier du projet ne sera préparé pour l'envoi.",
+  "upload_project_unavailable": "Les informations sur le projet ne sont pas disponibles.",
   "upload_data_back_hint": "Revenez en arrière pour modifier votre sélection avant de demander l'accès à l'envoi.",
   "access_granted": "Accès accordé.",
   "access_not_granted": "L'accès n'a pas encore été accordé. Utilisez « Obtenir l'accès » pour continuer.",
@@ -77,10 +78,12 @@
   "access_invalid_token": "Le système d'assistance a envoyé un accès de téléversement non valide. Veuillez réessayer.",
   "upload_token_expired": "Votre accès au téléversement a expiré. Obtenez un nouvel accès, puis réessayez le téléversement.",
   "upload_cancelled": "Téléversement annulé.",
+  "upload_in_progress": "Un autre téléversement est encore en cours. Patientez un instant, puis réessayez.",
   "upload_location_aria": "Destination de l'envoi",
   "uploading_support_data": "Envoi des données d'assistance",
   "upload_wait": "Veuillez patienter pendant l'envoi des données de votre projet d'application",
+  "upload_compressing": "Compression des fichiers sélectionnés...",
+  "upload_sending": "Envoi de l'archive ZIP...",
   "upload_progress": "Progression de l'envoi",
-  "upload_progress_aria": "Journal de progression de l'envoi",
-  "preparing_project": "Préparation de {name}..."
+  "upload_progress_aria": "Journal de progression de l'envoi"
 }

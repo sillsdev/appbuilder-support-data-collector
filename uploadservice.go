@@ -46,7 +46,26 @@ const (
 	ErrReplaced           = "replaced"
 	ErrUploadTokenExpired = "upload_token_expired"
 	ErrUploadCancelled    = "upload_cancelled"
+	ErrUploadInProgress   = "upload_in_progress"
 )
+
+const (
+	uploadProgressEventName = "upload:progress"
+	uploadPhaseCompressing  = "compressing"
+	uploadPhaseUploading    = "uploading"
+)
+
+// uploadProgressInterval is the least time between events that list compressed files, so a
+// project with thousands of files sends a few batches a second rather than an event per file.
+const uploadProgressInterval = 100 * time.Millisecond
+
+type UploadProgressEvent struct {
+	// UploadID is the ID the frontend gave UploadSupportData, so it can ignore events
+	// from an earlier upload that is still finishing.
+	UploadID  string   `json:"uploadId"`
+	Phase     string   `json:"phase"`
+	FileNames []string `json:"fileNames,omitempty"`
+}
 
 // UploadAccessError's message is a code the frontend can localize. Err is the detail, for logs only.
 type UploadAccessError struct {
@@ -90,6 +109,16 @@ type UploadService struct {
 	token             *UploadToken
 	uploadCompleteURL string
 	gen               int
+	reportProgress    func(UploadProgressEvent)
+	// cancelUpload cancels the running upload; it is nil when no upload is running.
+	cancelUpload   context.CancelFunc
+	activeUploadID string
+}
+
+func (s *UploadService) sendProgress(event UploadProgressEvent) {
+	if s.reportProgress != nil {
+		s.reportProgress(event)
+	}
 }
 
 func isLoopback(u *url.URL) bool {
@@ -157,15 +186,49 @@ func (s *UploadService) GetUploadAccess(uploadURL string) error {
 }
 
 // UploadSupportData zips the selected project data in folder and uploads the zip
-// to the S3 location given by the token from GetUploadAccess.
-func (s *UploadService) UploadSupportData(ctx context.Context, folder string, items []string) error {
-	return s.uploadSupportData(ctx, folder, items, "")
+// to the S3 location given by the token from GetUploadAccess. uploadID identifies this
+// upload in its progress events and to CancelUpload.
+func (s *UploadService) UploadSupportData(ctx context.Context, uploadID, folder string, items []string) error {
+	return s.uploadSupportData(ctx, uploadID, folder, items, "")
+}
+
+// CancelUpload asks the upload with uploadID to stop, if it is the one running.
+// UploadSupportData still returns what actually happened: once the zip has reached S3
+// the upload completes, so the frontend must wait for it.
+func (s *UploadService) CancelUpload(uploadID string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.cancelUpload != nil && s.activeUploadID == uploadID {
+		s.cancelUpload()
+	}
 }
 
 // uploadSupportData does the work of UploadSupportData. endpoint overrides the S3 endpoint for tests.
-func (s *UploadService) uploadSupportData(ctx context.Context, folder string, items []string, endpoint string) error {
+func (s *UploadService) uploadSupportData(ctx context.Context, uploadID, folder string, items []string, endpoint string) error {
 	uploadCtx, cancel := context.WithTimeout(ctx, uploadTimeout)
 	defer cancel()
+	// Only one upload runs at a time, so a cancelled upload that is still finishing
+	// cannot mix its progress or its zip with a new one.
+	s.mu.Lock()
+	if s.cancelUpload != nil {
+		running := s.activeUploadID
+		s.mu.Unlock()
+		log.Printf("support data upload failed (%s): upload %q is still running", ErrUploadInProgress, running)
+		return &UploadAccessError{Code: ErrUploadInProgress, Err: errors.New("another upload is still running")}
+	}
+	s.cancelUpload = cancel
+	s.activeUploadID = uploadID
+	s.mu.Unlock()
+	defer func() {
+		s.mu.Lock()
+		s.cancelUpload = nil
+		s.activeUploadID = ""
+		s.mu.Unlock()
+	}()
+	sendProgress := func(event UploadProgressEvent) {
+		event.UploadID = uploadID
+		s.sendProgress(event)
+	}
 	if err := uploadContextError(uploadCtx, uploadCtx.Err()); err != nil {
 		return err
 	}
@@ -204,7 +267,13 @@ func (s *UploadService) uploadSupportData(ctx context.Context, folder string, it
 	defer os.Remove(zipFile.Name())
 	defer zipFile.Close()
 
-	if err := writeSupportZip(uploadCtx, zipFile, folder, files); err != nil {
+	sendProgress(UploadProgressEvent{Phase: uploadPhaseCompressing})
+	fileBatch := progressBatcher{interval: uploadProgressInterval, send: func(fileNames []string) {
+		sendProgress(UploadProgressEvent{Phase: uploadPhaseCompressing, FileNames: fileNames})
+	}}
+	err = writeSupportZip(uploadCtx, zipFile, folder, files, fileBatch.add)
+	fileBatch.flush()
+	if err != nil {
 		return uploadContextError(uploadCtx, err)
 	}
 	if _, err := zipFile.Seek(0, io.SeekStart); err != nil {
@@ -219,6 +288,7 @@ func (s *UploadService) uploadSupportData(ctx context.Context, folder string, it
 	if err := uploadContextError(uploadCtx, uploadCtx.Err()); err != nil {
 		return err
 	}
+	sendProgress(UploadProgressEvent{Phase: uploadPhaseUploading})
 	if err := uploadToS3(uploadCtx, token, endpoint, bucket, path.Join(prefix, name), zipFile); err != nil {
 		return err
 	}
@@ -228,6 +298,31 @@ func (s *UploadService) uploadSupportData(ctx context.Context, folder string, it
 		return fmt.Errorf("support data was uploaded to S3, but could not mark the request complete: %w", err)
 	}
 	return nil
+}
+
+// progressBatcher collects file names and sends them at most once per interval.
+type progressBatcher struct {
+	interval time.Duration
+	send     func([]string)
+	pending  []string
+	lastSent time.Time
+}
+
+func (b *progressBatcher) add(fileName string) {
+	b.pending = append(b.pending, fileName)
+	if time.Since(b.lastSent) >= b.interval {
+		b.flush()
+	}
+}
+
+// flush sends any file names not yet sent.
+func (b *progressBatcher) flush() {
+	if len(b.pending) == 0 {
+		return
+	}
+	b.send(b.pending)
+	b.pending = nil
+	b.lastSent = time.Now()
 }
 
 func uploadContextError(ctx context.Context, err error) error {
@@ -357,7 +452,8 @@ func findProjectFiles(ctx context.Context, folder string, items []string) (strin
 }
 
 // writeSupportZip writes the files, given relative to folder, into a zip archive on w.
-func writeSupportZip(ctx context.Context, w io.Writer, folder string, files []string) error {
+// onFileAdded is called with each file's slash-separated name once it is in the archive.
+func writeSupportZip(ctx context.Context, w io.Writer, folder string, files []string, onFileAdded func(string)) error {
 	zw := zip.NewWriter(w)
 	for _, rel := range files {
 		if err := ctx.Err(); err != nil {
@@ -367,6 +463,9 @@ func writeSupportZip(ctx context.Context, w io.Writer, folder string, files []st
 		if err := addZipFile(ctx, zw, filepath.Join(folder, filepath.FromSlash(rel)), rel); err != nil {
 			zw.Close()
 			return err
+		}
+		if onFileAdded != nil {
+			onFileAdded(filepath.ToSlash(rel))
 		}
 	}
 	if err := ctx.Err(); err != nil {

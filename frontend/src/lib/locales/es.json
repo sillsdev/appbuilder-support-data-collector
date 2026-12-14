@@ -68,6 +68,7 @@
   "access_status": "Estado del acceso",
   "upload_data_selected_title": "Datos seleccionados para cargar",
   "upload_data_empty": "No hay datos del proyecto seleccionados. No se prepararán archivos del proyecto para cargar.",
+  "upload_project_unavailable": "La información del proyecto no está disponible.",
   "upload_data_back_hint": "Vuelva atrás para cambiar su selección antes de solicitar acceso a la carga.",
   "access_granted": "Acceso concedido.",
   "access_not_granted": "Aún no se ha concedido el acceso. Use Obtener acceso para continuar.",
@@ -77,10 +78,12 @@
   "access_invalid_token": "El sistema de soporte envió un acceso de carga no válido. Inténtelo de nuevo.",
   "upload_token_expired": "Tu acceso para cargar ha caducado. Vuelve a obtener acceso y luego reintenta la carga.",
   "upload_cancelled": "Carga cancelada.",
+  "upload_in_progress": "Otra carga todavía se está terminando. Espera un momento y vuelve a intentarlo.",
   "upload_location_aria": "Ubicación de carga",
   "uploading_support_data": "Cargando datos de soporte",
   "upload_wait": "Espere mientras se cargan los datos de su proyecto de aplicación",
+  "upload_compressing": "Comprimiendo los archivos seleccionados...",
+  "upload_sending": "Cargando el archivo ZIP...",
   "upload_progress": "Progreso de la carga",
-  "upload_progress_aria": "Registro del progreso de carga",
-  "preparing_project": "Preparando {name}..."
+  "upload_progress_aria": "Registro del progreso de carga"
 }

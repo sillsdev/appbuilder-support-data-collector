@@ -68,6 +68,7 @@
   "access_status": "Status do acesso",
   "upload_data_selected_title": "Dados selecionados para envio",
   "upload_data_empty": "Nenhum dado do projeto foi selecionado. Nenhum arquivo do projeto será preparado para envio.",
+  "upload_project_unavailable": "As informações do projeto não estão disponíveis.",
   "upload_data_back_hint": "Volte para alterar sua seleção antes de solicitar acesso ao envio.",
   "access_granted": "Acesso concedido.",
   "access_not_granted": "O acesso ainda não foi concedido. Use Obter acesso para continuar.",
@@ -77,10 +78,12 @@
   "access_invalid_token": "O sistema de suporte enviou um acesso de envio inválido. Tente novamente.",
   "upload_token_expired": "Seu acesso para envio expirou. Obtenha acesso novamente e tente enviar de novo.",
   "upload_cancelled": "Envio cancelado.",
+  "upload_in_progress": "Outro envio ainda está sendo concluído. Aguarde um momento e tente novamente.",
   "upload_location_aria": "Local de upload",
   "uploading_support_data": "Enviando dados de suporte",
   "upload_wait": "Aguarde enquanto os dados do seu projeto são enviados",
+  "upload_compressing": "Compactando os arquivos selecionados...",
+  "upload_sending": "Enviando o arquivo ZIP...",
   "upload_progress": "Progresso do upload",
-  "upload_progress_aria": "Registro do progresso do upload",
-  "preparing_project": "Preparando {name}..."
+  "upload_progress_aria": "Registro do progresso do upload"
 }

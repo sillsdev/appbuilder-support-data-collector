@@ -68,6 +68,7 @@
   "access_status": "Trạng thái truy cập",
   "upload_data_selected_title": "Dữ liệu được chọn để tải lên",
   "upload_data_empty": "Chưa chọn dữ liệu dự án. Không có tệp dự án nào được chuẩn bị để tải lên.",
+  "upload_project_unavailable": "Không có thông tin dự án.",
   "upload_data_back_hint": "Quay lại để thay đổi lựa chọn trước khi yêu cầu quyền tải lên.",
   "access_granted": "Đã cấp quyền truy cập.",
   "access_not_granted": "Chưa cấp quyền truy cập. Nhấn Nhận quyền truy cập để tiếp tục.",
@@ -77,10 +78,12 @@
   "access_invalid_token": "Hệ thống hỗ trợ đã gửi quyền tải lên không hợp lệ. Vui lòng thử lại.",
   "upload_token_expired": "Quyền tải lên của bạn đã hết hạn. Hãy lấy lại quyền truy cập rồi thử tải lên lại.",
   "upload_cancelled": "Đã hủy tải lên.",
+  "upload_in_progress": "Một lần tải lên khác vẫn đang hoàn tất. Hãy đợi một lát rồi thử lại.",
   "upload_location_aria": "Vị trí tải lên",
   "uploading_support_data": "Đang tải dữ liệu hỗ trợ lên",
   "upload_wait": "Vui lòng chờ trong khi dữ liệu dự án ứng dụng được tải lên",
+  "upload_compressing": "Đang nén các tệp đã chọn...",
+  "upload_sending": "Đang tải tệp ZIP lên...",
   "upload_progress": "Tiến trình tải lên",
-  "upload_progress_aria": "Nhật ký tiến trình tải lên",
-  "preparing_project": "Đang chuẩn bị {name}..."
+  "upload_progress_aria": "Nhật ký tiến trình tải lên"
 }

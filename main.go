@@ -32,6 +32,7 @@ func main() {
 	if settings.Project != "" {
 		projectService.projectFolder = filepath.Dir(settings.Project)
 	}
+	uploadService := &UploadService{}
 
 	// Create a new Wails application by providing the necessary options.
 	// Variables 'Name' and 'Description' are for application metadata.
@@ -44,7 +45,7 @@ func main() {
 		Services: []application.Service{
 			application.NewService(projectService),
 			application.NewService(&SettingsService{settings: settings}),
-			application.NewService(&UploadService{}),
+			application.NewService(uploadService),
 		},
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
@@ -53,6 +54,9 @@ func main() {
 			ApplicationShouldTerminateAfterLastWindowClosed: true,
 		},
 	})
+	uploadService.reportProgress = func(progress UploadProgressEvent) {
+		app.Event.Emit(uploadProgressEventName, progress)
+	}
 
 	// Create a new window with the necessary options.
 	// 'Title' is the title of the window.

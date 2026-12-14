@@ -68,6 +68,7 @@
   "access_status": "Access Status",
   "upload_data_selected_title": "Data selected for upload",
   "upload_data_empty": "No project data is selected. No project files will be prepared for upload.",
+  "upload_project_unavailable": "Project information is not available.",
   "upload_data_back_hint": "Go back to change your selection before requesting upload access.",
   "access_granted": "Access granted.",
   "access_not_granted": "Access has not been granted yet. Use Get Access to continue.",
@@ -77,10 +78,12 @@
   "access_invalid_token": "The support system sent invalid upload access. Please try again.",
   "upload_token_expired": "Your upload access expired. Get access again, then retry the upload.",
   "upload_cancelled": "Upload cancelled.",
+  "upload_in_progress": "Another upload is still finishing. Wait a moment, then try again.",
   "upload_location_aria": "Upload location",
   "uploading_support_data": "Uploading Support Data",
   "upload_wait": "Please wait while your app project data is uploaded",
+  "upload_compressing": "Compressing selected files...",
+  "upload_sending": "Uploading the ZIP archive...",
   "upload_progress": "Upload Progress",
-  "upload_progress_aria": "Upload progress log",
-  "preparing_project": "Preparing {name}..."
+  "upload_progress_aria": "Upload progress log"
 }
